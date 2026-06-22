@@ -1,0 +1,34 @@
+Razorpay Test Mode - Card Numbers
+
+Use these test cards in Razorpay test mode (no real money will be charged):
+
+VISA CARDS:
+4111 1111 1111 1111 (Successful)
+4012 0010 3714 1112 (3D Secure Authentication)
+
+MASTERCARD:
+5555 5555 5555 4444 (Successful)
+
+AMERICAN EXPRESS:
+3782 8224 6310 005 (Successful)
+
+Debit Cards:
+4000 0035 0000 0008 (Visa)
+
+IMPORTANT:
+- Use ANY future expiry date (e.g., 12/25)
+- Use ANY CVV (e.g., 123)
+- Use ANY cardholder name
+- No real money will be charged in test mode
+- The $0.50 shown is just a test transaction
+
+Test Payment Status:
+- 4111 1111 1111 1111 → Success
+- Failure cards available in Razorpay Dashboard
+
+Check your .env file:
+RAZORPAY_KEY_ID → Should start with "rzp_test_"
+RAZORPAY_KEY_SECRET → Should start with "rzp_test_"
+
+If keys start with "rzp_live_" then you're in PRODUCTION MODE and REAL MONEY will be charged!
+
