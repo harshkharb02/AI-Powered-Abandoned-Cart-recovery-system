@@ -1,3 +1,8 @@
+import path from "path";
+import { fileURLToPath } from "url";
+
+const projectRoot = path.dirname(fileURLToPath(import.meta.url));
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // Enable standalone output for Docker
@@ -5,6 +10,14 @@ const nextConfig = {
 
   // Enable source maps for client-side code in production
   productionBrowserSourceMaps: true,
+
+  // A package-lock.json in the user home directory makes Turbopack treat
+  // C:\Users\Lenovo as the workspace. Pin the root to this project.
+  // Declaring turbopack also keeps the webpack block below from warning
+  // during `next dev --turbopack`. Production builds still use webpack.
+  turbopack: {
+    root: projectRoot,
+  },
 
   // Custom webpack configuration for enhanced debugging
   webpack: (config, { dev, isServer, buildId }) => {
