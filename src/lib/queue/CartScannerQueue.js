@@ -739,8 +739,13 @@ class CartScannerQueue {
    */
   async triggerManualScan() {
     console.log("🧪 Manual cart scan triggered...");
-    const result = await queueService.triggerJob(this.jobId);
-    return result;
+    // Run directly in a serverless request; no in-memory scheduler is needed.
+    if (process.env.VERCEL === "1") {
+      const correlationId = generateCorrelationId("manual", "cart_scanner");
+      await this.scanAbandonedCarts(correlationId);
+      return { success: true, correlationId };
+    }
+    return queueService.triggerJob(this.jobId);
   }
 
   /**

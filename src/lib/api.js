@@ -16,25 +16,25 @@ export const authAPI = {
 
   // Forgot password - send OTP
   forgotPassword: async ({ email }) => {
-    const response = await api.post("/api/auth/forgot-password", { email });
+    const response = await api.post("/auth/forgot-password", { email });
     return response.data;
   },
 
   // Verify OTP
   verifyOTP: async ({ email, otp }) => {
-    const response = await api.post("/api/auth/verify-otp", { email, otp });
+    const response = await api.post("/auth/verify-otp", { email, otp });
     return response.data;
   },
 
   // Resend OTP
   resendOTP: async ({ email }) => {
-    const response = await api.post("/api/auth/resend-otp", { email });
+    const response = await api.post("/auth/resend-otp", { email });
     return response.data;
   },
 
   // Reset password
   resetPassword: async ({ email, otp, newPassword }) => {
-    const response = await api.post("/api/auth/reset-password", {
+    const response = await api.post("/auth/reset-password", {
       email,
       otp,
       newPassword,

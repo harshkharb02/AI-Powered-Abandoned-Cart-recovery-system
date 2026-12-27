@@ -1,8 +1,16 @@
 import { NextResponse } from "next/server";
+import { requireCronAuth } from "@/lib/cronAuth";
 import cartScannerQueue from "@/lib/queue/CartScannerQueue";
 import { logApiError, logApiSuccess, logBusinessEvent } from "@/lib/apiLogger";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(request) {
+  const denied = requireCronAuth(request);
+  if (denied) return denied;
+  if (process.env.ENABLE_BACKGROUND_JOBS !== "true") {
+    return NextResponse.json({ error: "Background jobs are disabled" }, { status: 503 });
+  }
   try {
     logBusinessEvent("cart_scanner_cron_triggered", null, {
       timestamp: new Date().toISOString(),

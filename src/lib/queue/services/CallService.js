@@ -13,10 +13,11 @@ import validationService from "./ValidationService.js";
  * Handles all VAPI call operations and call record management
  */
 class CallService {
-  constructor() {
-    this.vapiClient = new VapiClient({
-      token: process.env.VAPI_API_KEY,
-    });
+  get vapiClient() {
+    if (!process.env.VAPI_API_KEY) {
+      throw new Error("VAPI is not configured. Set VAPI_API_KEY to enable live calls.");
+    }
+    return (this._vapiClient ??= new VapiClient({ token: process.env.VAPI_API_KEY }));
   }
 
   /**

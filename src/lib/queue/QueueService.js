@@ -58,6 +58,9 @@ class QueueService {
    * @param {Object} options - Additional options
    */
   async registerJob(jobId, schedule, taskFunction, options = {}) {
+    if (process.env.VERCEL === "1") {
+      throw new Error("Persistent node-cron scheduling is disabled on Vercel. Use authenticated cron endpoints instead.");
+    }
     if (!this.isInitialized) {
       throw new Error("QueueService not initialized. Call initialize() first.");
     }

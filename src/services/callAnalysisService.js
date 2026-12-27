@@ -7,9 +7,14 @@ import { CALL_OUTCOMES_PICKED, FINAL_ACTIONS } from "@/constants/callConstants";
  * Handles transcription and AI analysis of call recordings
  */
 class CallAnalysisService {
-  constructor() {
-    this.groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
-    this.openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+  get groq() {
+    if (!process.env.GROQ_API_KEY) return null;
+    return (this._groq ??= new Groq({ apiKey: process.env.GROQ_API_KEY }));
+  }
+
+  get openai() {
+    if (!process.env.OPENAI_API_KEY) return null;
+    return (this._openai ??= new OpenAI({ apiKey: process.env.OPENAI_API_KEY }));
   }
 
   /**
@@ -27,7 +32,7 @@ class CallAnalysisService {
 
       // Get transcript from recording or use VAPI transcript as fallback
       let transcript = "";
-      if (callData.recordingUrl) {
+      if (callData.recordingUrl && process.env.GROQ_API_KEY) {
         try {
           console.log("🎵 Transcribing call recording...");
           const transcription = await this.groq.audio.transcriptions.create({
@@ -84,6 +89,9 @@ class CallAnalysisService {
    * @returns {Object} Analysis result
    */
   async analyzeTranscript(transcript, endedReason, currentTime) {
+    if (!process.env.OPENAI_API_KEY) {
+      return this.getDefaultAnalysis(endedReason);
+    }
     const prompt = this.buildAnalysisPrompt(
       transcript,
       endedReason,

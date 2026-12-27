@@ -23,6 +23,7 @@ import callAnalysisService from "@/services/callAnalysisService";
  * Append webhook data to single log file for analysis
  */
 function appendWebhookToFile(webhookData, headers) {
+  if (process.env.VERCEL === "1") return null;
   try {
     // Create webhooks directory if it doesn't exist
     const webhooksDir = path.join(process.cwd(), "webhook-logs");
@@ -86,7 +87,6 @@ export async function POST(request) {
       timestamp,
       userAgent,
       bodyLength: body?.length || 0,
-      bodyPreview: body?.substring(0, 200) || "empty",
     });
 
     // Parse the webhook payload
@@ -113,19 +113,8 @@ export async function POST(request) {
       // console.log("📦 VAPI webhook data received:");
       // console.log(JSON.stringify(webhookData, null, 2));
 
-      // Append webhook data to log file for analysis
-      savedFile = appendWebhookToFile(webhookData, {
-        signature,
-        timestamp,
-        userAgent,
-      });
-      logBusinessEvent("vapi_webhook_saved_to_file", null, {
-        filename: savedFile,
-        callId: webhookData?.call?.id || webhookData?.id || "unknown",
-      });
     } catch (parseError) {
       logApiError("POST", "/api/vapi/webhooks", 400, parseError, null, {
-        rawBody: body,
         hasSignature: !!signature,
         timestamp,
       });
@@ -135,39 +124,27 @@ export async function POST(request) {
       );
     }
 
-    // Verify webhook signature if secret is configured
-    if (process.env.VAPI_WEBHOOK_SECRET && signature) {
-      const expectedSignature = crypto
-        .createHmac("sha256", process.env.VAPI_WEBHOOK_SECRET)
-        .update(body)
-        .digest("hex");
-
-      const providedSignature = signature.replace("sha256=", "");
-
-      if (expectedSignature !== providedSignature) {
-        logApiError(
-          "POST",
-          "/api/vapi/webhooks",
-          401,
-          new Error("Invalid webhook signature"),
-          null,
-          { providedSignature: signature }
-        );
-        return NextResponse.json(
-          { error: "Invalid signature" },
-          { status: 401 }
-        );
-      } else {
-        logBusinessEvent("vapi_webhook_signature_verified", null, {
-          callId: webhookData?.call?.id || webhookData?.id || "unknown",
-        });
-      }
-    } else {
-      logBusinessEvent("vapi_webhook_signature_skipped", null, {
-        reason: "no_secret_configured",
-        callId: webhookData?.call?.id || webhookData?.id || "unknown",
-      });
+    // Vapi's legacy serverUrlSecret is sent as X-Vapi-Secret.
+    // Also accept the repository's existing HMAC signature convention.
+    const secret = process.env.VAPI_WEBHOOK_SECRET;
+    const matches = (a, b) => {
+      const left = Buffer.from(a || "");
+      const right = Buffer.from(b || "");
+      return left.length === right.length && crypto.timingSafeEqual(left, right);
+    };
+    if (!secret && process.env.VERCEL === "1") {
+      return NextResponse.json({ error: "Webhook authentication not configured" }, { status: 503 });
     }
+    if (secret) {
+      const sharedSecret = request.headers.get("x-vapi-secret");
+      const expectedSignature = crypto.createHmac("sha256", secret).update(body).digest("hex");
+      const providedSignature = signature?.replace(/^sha256=/, "");
+      if (!matches(sharedSecret, secret) && !matches(providedSignature, expectedSignature)) {
+        return NextResponse.json({ error: "Invalid webhook authentication" }, { status: 401 });
+      }
+    }
+
+    savedFile = appendWebhookToFile(webhookData, { signature, timestamp, userAgent });
 
     // Connect to database
     await connectDB();

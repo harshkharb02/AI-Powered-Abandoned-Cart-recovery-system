@@ -1,7 +1,18 @@
 import { NextResponse } from "next/server";
+import { requireCronAuth } from "@/lib/cronAuth";
 import callQueueProcessor from "@/lib/queue/CallQueueProcessor";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(request) {
+  const denied = requireCronAuth(request);
+  if (denied) return denied;
+  if (process.env.ENABLE_BACKGROUND_JOBS !== "true") {
+    return NextResponse.json({ error: "Background jobs are disabled" }, { status: 503 });
+  }
+  if (!process.env.VAPI_API_KEY) {
+    return NextResponse.json({ error: "VAPI is not configured" }, { status: 503 });
+  }
   try {
     console.log("📞 API: Call processor cron job triggered");
 
