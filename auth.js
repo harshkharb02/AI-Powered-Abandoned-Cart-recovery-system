@@ -7,7 +7,7 @@ import logger from "@/lib/logger";
 
 export const { auth, handlers, signIn, signOut } = NextAuth({
   providers: [
-    Google({
+    ...(process.env.GOOGLE_ID && process.env.GOOGLE_SECRET ? [Google({
       clientId: process.env.GOOGLE_ID,
       clientSecret: process.env.GOOGLE_SECRET,
       authorization: {
@@ -17,7 +17,7 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
           response_type: "code",
         },
       },
-    }),
+    })] : []),
     Credentials({
       name: "credentials",
       credentials: {
@@ -121,7 +121,7 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
       const isOnAdmin = nextUrl.pathname.startsWith("/admin");
 
       // Allow access to auth pages
-      if (isOnAuth) {
+      if (isOnAuth || ["/", "/privacy-policies", "/terms-and-conditions", "/contact"].includes(nextUrl.pathname)) {
         return true;
       }
 
@@ -135,7 +135,7 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
         return (
           isLoggedIn &&
           auth?.user?.role &&
-          ["admin", "super_admin"].includes(auth.user.role)
+          ["admin", "super-admin"].includes(auth.user.role)
         );
       }
 

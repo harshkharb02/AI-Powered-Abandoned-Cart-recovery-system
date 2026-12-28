@@ -5,11 +5,13 @@ import path from "path";
 
 // Ensure logs directory exists with proper error handling
 const logsDir = path.join(process.cwd(), "logs");
+let fileLoggingEnabled = process.env.VERCEL !== "1";
 try {
-  if (!fs.existsSync(logsDir)) {
+  if (fileLoggingEnabled && !fs.existsSync(logsDir)) {
     fs.mkdirSync(logsDir, { recursive: true, mode: 0o755 });
   }
 } catch (error) {
+  fileLoggingEnabled = false;
   console.warn("Warning: Could not create logs directory:", error.message);
   console.warn("File logging will be disabled. Using console logging only.");
 }
@@ -110,28 +112,30 @@ if (process.env.NODE_ENV !== "production") {
       handleRejections: true,
     })
   );
-  // Add file transport for development as well
-  logger.add(
-    new DailyRotateFile({
-      filename: "logs/combined-%DATE%.log",
-      datePattern: "YYYY-MM-DD",
-      maxSize: "20m",
-      maxFiles: "7d", // Keep 7 days in development
-      level: "debug",
-      format: baseFormat,
-    })
-  );
-  // Error file transport for development
-  logger.add(
-    new DailyRotateFile({
-      filename: "logs/error-%DATE%.log",
-      datePattern: "YYYY-MM-DD",
-      maxSize: "20m",
-      maxFiles: "7d", // Keep 7 days in development
-      level: "error",
-      format: baseFormat,
-    })
-  );
+  // File logging is unavailable on Vercel.
+  if (fileLoggingEnabled) {
+    logger.add(
+      new DailyRotateFile({
+        filename: "logs/combined-%DATE%.log",
+        datePattern: "YYYY-MM-DD",
+        maxSize: "20m",
+        maxFiles: "7d", // Keep 7 days in development
+        level: "debug",
+        format: baseFormat,
+      })
+    );
+    // Error file transport for development
+    logger.add(
+      new DailyRotateFile({
+        filename: "logs/error-%DATE%.log",
+        datePattern: "YYYY-MM-DD",
+        maxSize: "20m",
+        maxFiles: "7d", // Keep 7 days in development
+        level: "error",
+        format: baseFormat,
+      })
+    );
+  }
 } else {
   // Production: Console and file logging for AWS deployment
   logger.add(
@@ -147,8 +151,8 @@ if (process.env.NODE_ENV !== "production") {
     })
   );
 
-  // File logging enabled for AWS deployment with error handling
-  try {
+  // File logging enabled only outside Vercel.
+  if (fileLoggingEnabled) try {
     logger.add(
       new DailyRotateFile({
         filename: "logs/combined-%DATE%.log",

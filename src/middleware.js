@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 
 export default auth((request) => {
@@ -50,13 +50,7 @@ export default auth((request) => {
       return NextResponse.redirect(new URL("/dashboard", request.url));
     }
 
-    // If it's any other domain, redirect to app subdomain
-    if (hostname && hostname !== "app.skiddlyai.com") {
-      const redirectUrl = new URL(pathname, "https://app.skiddlyai.com");
-      return NextResponse.redirect(redirectUrl);
-    }
-
-    // For app subdomain with other paths, handle authentication redirects
+    // Vercel previews, custom domains and local URLs stay on their own host.
     return handleAuthRedirects(request, auth, pathname);
   } catch (error) {
     console.error("Middleware error:", error);
@@ -77,7 +71,7 @@ function handleAuthRedirects(request, auth, pathname) {
   // If user is not logged in
   if (!isLoggedIn) {
     // Allow access to auth pages, home page, and public legal pages
-    if (isOnAuth || isOnHome || isOnPrivacyPolicies || isOnTermsAndConditions) {
+    if (isOnAuth || isOnHome || isOnPrivacyPolicies || isOnTermsAndConditions || pathname === "/contact") {
       return NextResponse.next();
     }
     // Redirect to auth page for all other protected routes
@@ -110,7 +104,7 @@ function handleAuthRedirects(request, auth, pathname) {
         !auth.user?.role ||
         !["admin", "super-admin"].includes(auth.user.role)
       ) {
-        return NextResponse.redirect(new URL("/admin/dashboard", request.url));
+        return NextResponse.redirect(new URL("/dashboard", request.url));
       }
     }
 

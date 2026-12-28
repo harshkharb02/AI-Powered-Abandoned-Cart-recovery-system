@@ -6,10 +6,10 @@ const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // Enable standalone output for Docker
-  output: "standalone",
+  ...(process.env.VERCEL ? {} : { output: "standalone" }),
 
   // Enable source maps for client-side code in production
-  productionBrowserSourceMaps: true,
+  productionBrowserSourceMaps: !process.env.VERCEL,
 
   // A package-lock.json in the user home directory makes Turbopack treat
   // C:\Users\Lenovo as the workspace. Pin the root to this project.
@@ -21,6 +21,7 @@ const nextConfig = {
 
   // Custom webpack configuration for enhanced debugging
   webpack: (config, { dev, isServer, buildId }) => {
+    if (process.env.VERCEL) return config;
     // Enable source maps for both development and production
     if (dev) {
       config.devtool = "cheap-module-source-map";

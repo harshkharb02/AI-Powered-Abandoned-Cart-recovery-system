@@ -1,0 +1,5 @@
+{
+  "framework": "nextjs",
+  "installCommand": "npm install --legacy-peer-deps --no-save next@15 react@19 react-dom@19",
+  "buildCommand": "npm run build"
+}

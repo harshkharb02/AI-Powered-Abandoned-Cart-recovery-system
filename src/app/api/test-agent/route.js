@@ -1,10 +1,16 @@
 import { NextResponse } from "next/server";
 import Agent from "@/models/Agent";
+import { auth } from "@/auth";
 import db from "@/lib/mongodb";
 import { VapiClient } from "@vapi-ai/server-sdk";
 
 export async function POST(request) {
   try {
+    const session = await auth();
+    if (!session?.user?.id) return NextResponse.json({ success: false, message: "Unauthorized" }, { status: 401 });
+    if (process.env.VERCEL === "1" && process.env.ENABLE_LIVE_CALLS !== "true") {
+      return NextResponse.json({ success: false, message: "Live test calls are disabled in this deployment" }, { status: 503 });
+    }
     await db();
     const body = await request.json();
     const { phoneNumber, agentId, customerName } = body || {};
@@ -35,9 +41,11 @@ export async function POST(request) {
     let agentDoc = null;
     if (agentId) {
       try {
-        agentDoc = await Agent.findById(agentId).lean();
+        agentDoc = await Agent.findOne({ _id: agentId, userId: session.user.id }).lean();
       } catch (_) {}
     }
+
+    if (!agentDoc) return NextResponse.json({ success: false, message: "Agent not found" }, { status: 404 });
 
     // Build Vapi client
     const token = process.env.VAPI_API_KEY || process.env.NEOBOUND_API || "";
@@ -50,8 +58,8 @@ export async function POST(request) {
     const client = new VapiClient({ token });
 
     // Resolve IDs: prefer from DB, then request, then envs
-    const assistantId = process.env.VAPI_ASSISTANT_ID || "1487f640-3677-481e-8d84-250fdd4e9f8f";
-    const phoneNumberId = process.env.PHONE_NUMBER_ID ||"ea3b2932-07cf-44dc-a299-769836ff5fb9"
+    const assistantId = agentDoc.assistantId || process.env.VAPI_ASSISTANT_ID;
+    const phoneNumberId = agentDoc.testLaunch?.connectedPhoneNumbers?.[0]?.vapiNumberId || process.env.PHONE_NUMBER_ID;
 
     if (!assistantId || !phoneNumberId) {
       return NextResponse.json(

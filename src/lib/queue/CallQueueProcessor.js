@@ -412,6 +412,7 @@ class CallQueueProcessor {
   async triggerProcessing() {
     console.log("🔄 Manually triggering call queue processing...");
     const correlationId = generateCorrelationId("manual", "call_queue_trigger");
+    await connectDB();
     await this.processNextCall(correlationId);
   }
 
