@@ -1,36 +1,58 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# Skiddly · AI cart recovery for Shopify
 
-## Getting Started
+[Try the guest dashboard](https://skiddly-harsh.vercel.app/demo) · [Open the app](https://skiddly-harsh.vercel.app) · [Sign in](https://skiddly-harsh.vercel.app/auth)
 
-First, run the development server:
+Skiddly brings abandoned checkouts, outbound voice calls and recovery reporting into one Next.js application.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Try a recovery in under a minute
+
+1. Choose Aditi’s sneakers and simulate the call. Watch recovered revenue change as the shopper accepts express delivery.
+2. Try Meera’s shirt for a declined order. Calls increase while revenue stays the same.
+3. Review the transcripts, filter the queue, export a CSV or switch between 7 and 30 days. Reset to start over.
+
+The guest dashboard runs in browser memory. Carts, historical counts, conversations and sentiment labels are fictional. No customer is contacted. No real orders, user accounts or payments are created.
+
+## Architecture
+
+```mermaid
+flowchart TD
+  Web[Next.js App Router] --> Demo[Guest dashboard]
+  Demo --> Local[In-memory sample carts]
+  Web --> Login[Auth.js credentials]
+  Login --> Dashboard[Merchant dashboard]
+  Dashboard --> API[Route handlers]
+  API --> DB[(MongoDB)]
+  API --> Shopify[Shopify integration]
+  API --> Voice[Vapi and call analysis]
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+React 19 · Next.js 15 · Tailwind CSS · Recharts · Auth.js · Mongoose
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+### Agent configuration
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+![Agent management screen from the application](public/screenshot.png)
 
-## Learn More
+## Run locally
 
-To learn more about Next.js, take a look at the following resources:
+Use Node.js 22 or 24. Install with `npm install --legacy-peer-deps --no-save next@15 react@19 react-dom@19` to match the deployment. Put the following in an untracked `.env.local`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Variable | Purpose |
+| --- | --- |
+| AUTH_SECRET | Random session secret. Generate locally with `openssl rand -base64 32`. |
+| MONGODB_URI | Atlas connection string including the application database name. Required for real accounts and saved data. |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Run `npm run dev` and open http://localhost:3000. Run `npm run build` for a production build. Never commit credentials or expose them through NEXT_PUBLIC variables.
 
-## Deploy on Vercel
+## Deployment and integrations
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Use the repository root, Next.js preset and production variables in Vercel. The full application branch is `deploy/full-next-app`. Check the target branch before deploying. A deployment of the old main branch can replace the full app.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Google sign-in appears when both GOOGLE_ID and GOOGLE_SECRET are set. Shopify, Vapi, Twilio, Razorpay, email and AI analysis require their own service configuration. Live calls and background jobs are separate from the guest simulation. Keep background processing disabled unless authorized and configured. Vercel needs a scheduler for one-shot jobs.
+
+For persistent access use a dedicated database and a user limited to that database. Prefer restricted network access. A temporary Atlas IP rule expires automatically.
+
+## Tests
+
+```sh
+node --experimental-vm-modules --test scripts/test-vercel-compat.mjs scripts/recovery.test.mjs
+```

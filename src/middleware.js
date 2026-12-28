@@ -4,6 +4,7 @@ import { auth } from "@/auth";
 export default auth((request) => {
   const { nextUrl, auth } = request;
   const { pathname } = nextUrl;
+  if (pathname === "/demo") return NextResponse.next();
   const hostname = request.headers.get("host");
 
   try {

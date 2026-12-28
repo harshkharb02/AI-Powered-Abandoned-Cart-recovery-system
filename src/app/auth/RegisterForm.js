@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { signIn } from "next-auth/react";
+import { useState, useEffect } from "react";
+import { signIn, getProviders } from "next-auth/react";
 import TextInput from "@/components/ui/TextInputs";
 import PasswordInput from "@/components/ui/TextInputs";
 import EmailInput from "@/components/ui/TextInputs";
@@ -15,6 +15,10 @@ const nameRegex = /^[a-zA-Z\s'-]+$/;
 const RegisterForm = () => {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false); // email/password loading
+  const [googleEnabled, setGoogleEnabled] = useState(false);
+  useEffect(() => {
+    getProviders().then(p => setGoogleEnabled(Boolean(p?.google))).catch(() => {});
+  }, []);
   const [googleLoading, setGoogleLoading] = useState(false); // google sign-in loading
   const [step, setStep] = useState(1);
   const [fieldErrors, setFieldErrors] = useState({});
@@ -82,7 +86,7 @@ const RegisterForm = () => {
       const data = await response.json();
 
       if (!response.ok)
-        throw new Error(data.message || "Failed to check email");
+        throw new Error(response.status >= 500 ? "Registration is temporarily unavailable. Try the demo or come back later." : data.message || "Failed to check email");
 
       if (data.exists) {
         setError("Email already registered. Please sign in instead.");
@@ -222,6 +226,8 @@ const RegisterForm = () => {
               </svg>
             </BigButton>
           </form>
+            <a href="/demo" className="block text-center text-violet-700 font-semibold mt-5">Try demo without an account →</a>
+            {googleEnabled && <>
 
           <div className="text-[#020617] py-4 text-center text-xs md:text-sm font-medium">
             or
@@ -264,7 +270,7 @@ const RegisterForm = () => {
                 Sign up with Google
               </>
             )}
-          </button>
+          </button></>}
         </>
       ) : (
         <>
@@ -324,7 +330,7 @@ const RegisterForm = () => {
                 loadingText="Creating account..."
                 className="flex-1"
               >
-                Sign In
+                Create account
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <path
                     d="M3.33398 7.99967H12.6673M12.6673 7.99967L8.00065 3.33301M12.6673 7.99967L8.00065 12.6663"

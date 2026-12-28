@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { signIn } from "next-auth/react";
+import { signIn, getProviders } from "next-auth/react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import PasswordInput from "@/components/ui/TextInputs";
@@ -22,6 +22,10 @@ const LoginForm = ({ emailLoading, setEmailLoading }) => {
   const [fieldErrors, setFieldErrors] = useState({});
   const [error, setError] = useState("");
   // const [emailLoading, setEmailLoading] = useState(false);
+  const [googleEnabled, setGoogleEnabled] = useState(false);
+  useEffect(() => {
+    getProviders().then(p => setGoogleEnabled(Boolean(p?.google))).catch(() => {});
+  }, []);
   const [googleLoading, setGoogleLoading] = useState(false);
 
   // Check for error in URL query parameters and remove them
@@ -259,6 +263,8 @@ const LoginForm = ({ emailLoading, setEmailLoading }) => {
                 </svg>
               </BigButton>
             </form>
+            <a href="/demo" className="block text-center text-violet-700 font-semibold mt-5">Try demo without an account →</a>
+            {googleEnabled && <>
 
             <div className="text-[#020617] py-4 text-center text-xs md:text-sm font-medium">
               or
@@ -301,7 +307,7 @@ const LoginForm = ({ emailLoading, setEmailLoading }) => {
                   Sign in with Google
                 </>
               )}
-            </button>
+            </button></>}
           </div>
         ) : (
           <div className="flex flex-col w-full h-full items-center justify-center py-[120px] bg-white relative">

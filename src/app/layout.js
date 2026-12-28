@@ -8,7 +8,7 @@ const geist = Geist({ subsets: ["latin"] });
 
 export const metadata = {
   title: "Skiddly",
-  description: "Secure authentication system",
+  description: "Explore Shopify cart recovery, voice agent conversations and order analytics.",
 };
 
 export default function RootLayout({ children }) {
