@@ -1,0 +1,24 @@
+name: Publish live demo link
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/live-demo.yml']
+
+permissions: {}
+
+jobs:
+  verify-demo:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    environment:
+      name: Live Demo
+      url: https://skiddly-harsh.vercel.app/demo
+    steps:
+      - name: Verify the public Skiddly guest dashboard on Vercel
+        run: |
+          curl --fail --silent --show-error --location --max-time 25 --retry 2 \
+            https://skiddly-harsh.vercel.app/demo -o "$RUNNER_TEMP/skiddly.html"
+          grep -Fq 'Recovery dashboard' "$RUNNER_TEMP/skiddly.html"
